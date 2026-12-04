@@ -26,6 +26,12 @@ and which segments need a strategy change?*
    reprice in those grades rather than across the whole book.
 4. Arrears rise steadily with grade, from 1.6% of live balance in grade A to 15.3% in grade F.
 
+5. **Root cause: the rise in early defaults came from worse performance within every grade, not from lending to
+   riskier grades.** The 12-month default rate rose from 4.45% (2014 vintages) to 5.24% (2016), +0.79 points; a mix vs
+   rate decomposition puts **95% of that on within-grade deterioration** (grade E: 12.7% → 17.7%) and only 5% on the
+   grade mix, so the fix is to recalibrate the grades and tighten policy, not just to shift volume between grades.
+
+![root cause](outputs/root_cause.png)
 ![actual vs expected](outputs/actual_vs_expected.png)
 ![vintage curves](outputs/vintage_curves.png)
 ![arrears](outputs/arrears_by_grade.png)
@@ -42,12 +48,14 @@ All of the logic is SQL, run in order by `run_monitor.py`:
 | `sql/01_loan_base.sql` | `loan_base`: one row per loan with vintage, months on book, status bucket and default month |
 | `sql/02_vintage_curves.sql` | `vintage_curves`: cumulative default rate by vintage and month on book, only where every loan is old enough |
 | `sql/03_delinquency_snapshot.sql` | `delinquency_snapshot`: balance-weighted arrears and 30+ DPD on the live book by issue year and grade |
+| `sql/05_root_cause.sql` + `root_cause.py` | `root_cause`: mix vs rate decomposition of the change in 12-month default rate, 2014 vs 2016, with a waterfall chart |
 | `sql/04_actual_vs_expected.sql` | `actual_vs_expected`: each vintage's curve vs the 2012–2013 benchmark, with RAG flags |
 
 ```bash
 pip install -r requirements.txt
 bash scripts/get_data.sh               # downloads and converts the public data
 python run_monitor.py data/lc_all.parquet
+python root_cause.py
 ```
 
 Outputs (CSV tables, charts, dashboard) are written to `outputs/`.
